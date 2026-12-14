@@ -1,0 +1,411 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator identity record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "createdBy"]
+    },
+    "CollegeInfo": {
+      "title": "CollegeInfo",
+      "description": "Editable engineering college project metadata displayed on the About Us page.",
+      "type": "object",
+      "properties": {
+        "collegeName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "collegeLogoUrl": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "academicYear": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "projectGuideName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "collegeName",
+        "collegeLogoUrl",
+        "department",
+        "academicYear",
+        "projectGuideName",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Project team member card displayed on the About Us page.",
+      "type": "object",
+      "properties": {
+        "order": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "roleLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 320
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "order",
+        "name",
+        "roleLabel",
+        "description",
+        "photoUrl",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "DonorProfile": {
+      "title": "DonorProfile",
+      "description": "Public blood donor availability listing without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "bloodGroup": {
+          "type": "string",
+          "enum": ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"],
+          "maxLength": 4
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "state": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "isAvailable": {
+          "type": "boolean"
+        },
+        "lastDonationDate": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "donationCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "bloodGroup",
+        "city",
+        "state",
+        "isAvailable",
+        "lastDonationDate",
+        "donationCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DonorPrivateContact": {
+      "title": "DonorPrivateContact",
+      "description": "Private donor contact PII isolated from public directory.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "preferredContactMethod": {
+          "type": "string",
+          "enum": ["phone", "email", "both"],
+          "maxLength": 10
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "phone", "email", "preferredContactMethod", "updatedAt"]
+    },
+    "EmergencyRequest": {
+      "title": "EmergencyRequest",
+      "description": "Public emergency blood availability request without raw contact PII.",
+      "type": "object",
+      "properties": {
+        "requesterUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "patientLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "bloodGroup": {
+          "type": "string",
+          "enum": ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"],
+          "maxLength": 4
+        },
+        "unitsRequired": {
+          "type": "integer"
+        },
+        "hospitalName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "urgency": {
+          "type": "string",
+          "enum": ["critical", "urgent", "standard"],
+          "maxLength": 16
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "matched", "fulfilled", "cancelled"],
+          "maxLength": 16
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "requesterUid",
+        "patientLabel",
+        "bloodGroup",
+        "unitsRequired",
+        "hospitalName",
+        "city",
+        "urgency",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EmergencyPrivateContact": {
+      "title": "EmergencyPrivateContact",
+      "description": "Private requester contact PII isolated from public emergency listings.",
+      "type": "object",
+      "properties": {
+        "requesterUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contactPhone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "contactEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["requesterUid", "contactPhone", "contactEmail", "updatedAt"]
+    },
+    "DonorInquiry": {
+      "title": "DonorInquiry",
+      "description": "Authenticated coordination inquiry sent from a recipient to a donor.",
+      "type": "object",
+      "properties": {
+        "donorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "donorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "bloodGroup": {
+          "type": "string",
+          "enum": ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"],
+          "maxLength": 4
+        },
+        "hospitalName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "message": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "declined"],
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "donorId",
+        "donorUid",
+        "senderUid",
+        "senderName",
+        "bloodGroup",
+        "hospitalName",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Administrator registry for RBAC authorization."
+    },
+    "/siteContent/{docId}": {
+      "schema": { "$ref": "#/entities/CollegeInfo" },
+      "description": "Publicly readable, admin-editable college information displayed on the About Us page."
+    },
+    "/teamMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "Publicly readable, admin-editable project team member cards."
+    },
+    "/donors/{donorId}": {
+      "schema": { "$ref": "#/entities/DonorProfile" },
+      "description": "Public blood donor availability directory without PII."
+    },
+    "/donors/{donorId}/private/{contactId}": {
+      "schema": { "$ref": "#/entities/DonorPrivateContact" },
+      "description": "Donor private contact details accessible only to the donor owner and admins."
+    },
+    "/emergencyRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/EmergencyRequest" },
+      "description": "Public emergency blood availability requests."
+    },
+    "/emergencyRequests/{requestId}/private/{contactId}": {
+      "schema": { "$ref": "#/entities/EmergencyPrivateContact" },
+      "description": "Requester private contact details accessible only to the requester and admins."
+    },
+    "/donorInquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/DonorInquiry" },
+      "description": "Direct donor coordination messages visible only to sender, recipient donor, and admins."
+    }
+  }
+}

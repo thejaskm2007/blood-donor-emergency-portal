@@ -1,0 +1,6 @@
+{
+  "name": "Blood Donor & Emergency Blood Availability Portal",
+  "description": "A 3D medical-tech web portal connecting voluntary blood donors with patients during medical emergencies, featuring compatibility checks, emergency requests, and project information.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
