@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
   AlertTriangle,
@@ -76,8 +76,21 @@ export function UserLoginPage({
     if (msg.includes('auth/invalid-email')) {
       return 'Please enter a valid email address.';
     }
+    if (
+      msg.includes('auth/unauthorized-continue-uri') ||
+      msg.includes('auth/invalid-continue-uri') ||
+      msg.includes('auth/missing-continue-uri')
+    ) {
+      return 'Verification link configuration error in Firebase Authentication. Ensure your domain is authorized in Firebase Console -> Authentication -> Settings.';
+    }
+    if (msg.includes('auth/user-disabled')) {
+      return 'This account has been disabled in Firebase Authentication.';
+    }
+    if (msg.includes('auth/network-request-failed')) {
+      return 'Network error while contacting Firebase Authentication. Please check your connection and try again.';
+    }
     if (msg.includes('auth/too-many-requests')) {
-      return 'Too many attempts. Please wait a moment before trying again.';
+      return 'Too many verification or sign-in attempts. Please wait a few minutes before requesting another email.';
     }
     return msg;
   };
@@ -87,6 +100,42 @@ export function UserLoginPage({
     setWarningMsg(null);
     setSuccessMsg(null);
   };
+
+  // Automatically check verification status when user returns to this tab after clicking the link
+  useEffect(() => {
+    if (!currentUser || currentUser.emailVerified) return;
+
+    const checkOnReturn = async () => {
+      if (document.visibilityState === 'hidden') return;
+      try {
+        const refreshed = await reloadCurrentUser();
+        if (refreshed?.emailVerified) {
+          onAuthRefreshed(refreshed);
+          setWarningMsg(null);
+          setErrorMsg(null);
+          setSuccessMsg('Email verified successfully!');
+        }
+      } catch {
+        // Ignore silent background checks; manual refresh remains available.
+      }
+    };
+
+    const onFocus = () => {
+      void checkOnReturn();
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void checkOnReturn();
+      }
+    };
+
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [currentUser, currentUser?.emailVerified, onAuthRefreshed]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,13 +160,27 @@ export function UserLoginPage({
           setErrorMsg('Please enter your full name (at least 2 characters).');
           return;
         }
-        const user = await registerUserWithEmail(displayName, email, password);
-        setWarningMsg(
-          'Account created! Please verify your email address before registering as a donor or submitting requests.',
-        );
-        setSuccessMsg(
-          `Verification email sent to ${user.email || email.trim()}. Check your inbox (and spam folder), then click "I Have Verified — Refresh".`,
-        );
+        const { user, verificationEmailSent, verificationError } =
+          await registerUserWithEmail(displayName, email, password);
+        onAuthRefreshed(user);
+
+        if (verificationEmailSent) {
+          setWarningMsg(
+            'Account created! Please verify your email address before registering as a donor or submitting requests.',
+          );
+          setSuccessMsg(
+            `Verification email sent to ${user.email || email.trim()}. Check your inbox (and spam/junk folder), click the verification link, then click "I Have Verified — Refresh".`,
+          );
+        } else {
+          setWarningMsg(
+            'Your account was created, but sending the verification email failed.',
+          );
+          setErrorMsg(
+            verificationError
+              ? mapAuthError(new Error(verificationError))
+              : 'Could not send verification email automatically. Click "Resend Verification Email" below to try again.',
+          );
+        }
       } else {
         await sendPasswordReset(email);
         setSuccessMsg(
@@ -151,7 +214,7 @@ export function UserLoginPage({
       } else {
         setWarningMsg('Your email address is not verified yet.');
         setSuccessMsg(
-          `Verification email sent to ${user.email || email.trim()}. Check your inbox and verify before continuing.`,
+          `Verification email sent to ${user.email || email.trim()}. Check your inbox (and spam/junk folder) and verify before continuing.`,
         );
       }
     } catch (err) {
@@ -165,14 +228,14 @@ export function UserLoginPage({
     resetMessages();
     setResending(true);
     try {
-      await sendVerificationToCurrentUser();
-      const reloaded = await reloadCurrentUser();
-      if (reloaded?.emailVerified) {
-        onAuthRefreshed(reloaded);
-        setSuccessMsg('Your email is verified!');
-      } else {
+      const { sent, alreadyVerified } = await sendVerificationToCurrentUser();
+      if (alreadyVerified) {
+        onAuthRefreshed(await reloadCurrentUser());
+        setSuccessMsg('Your email is already verified!');
+      } else if (sent) {
+        setWarningMsg('Your email address is not verified yet.');
         setSuccessMsg(
-          `Verification email sent to ${currentUser?.email || 'your email'}. Please check your inbox and click the link.`,
+          `Verification email sent to ${currentUser?.email || 'your email'}. Please check your inbox (and spam/junk folder) and click the link.`,
         );
       }
     } catch (err) {
@@ -410,6 +473,13 @@ export function UserLoginPage({
             </p>
           </div>
 
+          {loading && !successMsg && !errorMsg && (
+            <div className="rounded-xl border border-white/15 bg-black/40 p-3.5 text-xs text-slate-200 flex items-center justify-center gap-2">
+              <RefreshCw className="w-3.5 h-3.5 text-red-400 animate-spin" />
+              <span>Sending verification email...</span>
+            </div>
+          )}
+
           {successMsg && (
             <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/40 p-3.5 text-xs text-emerald-200 flex items-start gap-2 text-left">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
@@ -417,7 +487,7 @@ export function UserLoginPage({
             </div>
           )}
 
-          {warningMsg && !successMsg && (
+          {warningMsg && !successMsg && !loading && (
             <div className="rounded-xl border border-amber-500/40 bg-amber-950/40 p-3.5 text-xs text-amber-200">
               {warningMsg}
             </div>
@@ -432,7 +502,7 @@ export function UserLoginPage({
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               type="button"
-              disabled={resending || refreshing}
+              disabled={loading || resending || refreshing}
               onClick={handleResendSignedIn}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 disabled:opacity-50 text-xs font-semibold text-white transition-colors"
             >
@@ -441,7 +511,7 @@ export function UserLoginPage({
             </button>
             <button
               type="button"
-              disabled={resending || refreshing}
+              disabled={loading || resending || refreshing}
               onClick={handleRefreshVerification}
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-red-700 hover:bg-red-600 disabled:opacity-50 text-xs font-semibold text-white transition-colors"
             >
@@ -457,6 +527,9 @@ export function UserLoginPage({
               Sign Out
             </button>
           </div>
+          <p className="text-xs text-slate-400 leading-relaxed pt-1">
+            Check your Spam or Junk folder for an email from <span className="font-mono text-slate-300">noreply@gen-lang-client-0281371994.firebaseapp.com</span>. If emails are blocked by your mail provider, configure a Custom SMTP sender in Firebase Console → Authentication → Templates.
+          </p>
         </div>
       </div>
     );

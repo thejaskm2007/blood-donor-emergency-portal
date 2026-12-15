@@ -64,6 +64,7 @@ function PortalShell() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [checkingAdminRole, setCheckingAdminRole] = useState(true);
+  const [, setAuthRevision] = useState(0);
 
   const [collegeInfo, setCollegeInfo] = useState<CollegeInfo>(DEFAULT_COLLEGE_INFO);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>(DEFAULT_TEAM_MEMBERS);
@@ -93,6 +94,7 @@ function PortalShell() {
 
   const evaluateAdminStatus = useCallback(async (user: User | null) => {
     setCurrentUser(user);
+    setAuthRevision((r) => r + 1);
     if (!user || !user.emailVerified) {
       setIsAdmin(false);
       setCheckingAdminRole(false);

@@ -27,6 +27,7 @@ import firebaseConfig from '../firebase-applet-config.json';
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
+auth.useDeviceLanguage();
 export const storage = getStorage(app);
 
 const googleProvider = new GoogleAuthProvider();
@@ -106,18 +107,75 @@ export async function signInWithEmail(email: string, password: string): Promise<
   return result.user;
 }
 
+export interface EmailRegistrationResult {
+  user: User;
+  verificationEmailSent: boolean;
+  verificationError: string | null;
+}
+
+function formatAuthError(err: unknown): string {
+  if (err && typeof err === 'object' && 'code' in err && 'message' in err) {
+    return `[${String((err as { code: unknown }).code)}] ${String((err as { message: unknown }).message)}`;
+  }
+  return err instanceof Error ? err.message : String(err);
+}
+
+async function dispatchVerificationEmail(user: User): Promise<void> {
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    try {
+      await sendEmailVerification(user, {
+        url: `${window.location.origin}/#login`,
+        handleCodeInApp: false,
+      });
+      return;
+    } catch (err) {
+      const code =
+        err && typeof err === 'object' && 'code' in err
+          ? String((err as { code: unknown }).code)
+          : '';
+      if (
+        code !== 'auth/unauthorized-continue-uri' &&
+        code !== 'auth/invalid-continue-uri' &&
+        code !== 'auth/missing-continue-uri'
+      ) {
+        throw err;
+      }
+    }
+  }
+  await sendEmailVerification(user);
+}
+
 export async function registerUserWithEmail(
   displayName: string,
   email: string,
   password: string,
-): Promise<User> {
+): Promise<EmailRegistrationResult> {
   const result = await createUserWithEmailAndPassword(auth, email.trim(), password);
+
+  let verificationEmailSent = false;
+  let verificationError: string | null = null;
+  try {
+    await dispatchVerificationEmail(result.user);
+    verificationEmailSent = true;
+  } catch (err) {
+    console.error('[Firebase Auth] sendEmailVerification failed:', err);
+    verificationError = formatAuthError(err);
+  }
+
   const cleanName = displayName.trim();
   if (cleanName) {
-    await updateProfile(result.user, { displayName: cleanName });
+    try {
+      await updateProfile(result.user, { displayName: cleanName });
+    } catch {
+      // Keep account creation and verification dispatch intact if profile update fails.
+    }
   }
-  await sendEmailVerification(result.user);
-  return result.user;
+
+  return {
+    user: result.user,
+    verificationEmailSent,
+    verificationError,
+  };
 }
 
 export async function sendPasswordReset(email: string): Promise<void> {
@@ -134,20 +192,24 @@ export async function resendVerificationWithEmail(
     await result.user.getIdToken(true);
     return { user: result.user, alreadyVerified: true, verificationSent: false };
   }
-  await sendEmailVerification(result.user);
+  await dispatchVerificationEmail(result.user);
   return { user: result.user, alreadyVerified: false, verificationSent: true };
 }
 
-export async function sendVerificationToCurrentUser(): Promise<void> {
+export async function sendVerificationToCurrentUser(): Promise<{
+  sent: boolean;
+  alreadyVerified: boolean;
+}> {
   if (!auth.currentUser) {
     throw new Error('No signed-in user session found.');
   }
   await auth.currentUser.reload();
   if (auth.currentUser.emailVerified) {
     await auth.currentUser.getIdToken(true);
-    return;
+    return { sent: false, alreadyVerified: true };
   }
-  await sendEmailVerification(auth.currentUser);
+  await dispatchVerificationEmail(auth.currentUser);
+  return { sent: true, alreadyVerified: false };
 }
 
 export async function reloadCurrentUser(): Promise<User | null> {
